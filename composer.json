@@ -1,0 +1,14 @@
+{
+    "name": "grapeslabs/pinvideo-skud",
+    "description": "Package for interaction with skud controllers",
+    "type": "library",
+    "autoload": {
+        "psr-4": {
+            "Grapeslabs\\PinvideoSkud\\": "src/"
+        }
+    },
+    "minimum-stability": "dev",
+    "require-dev": {
+        "orchestra/testbench": "^8.0"
+    }
+}
