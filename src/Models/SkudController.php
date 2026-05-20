@@ -18,11 +18,13 @@ class SkudController extends Model
         'serial_number',
         'type',
         'ip',
+        'data',
     ];
 
     protected $casts = [
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
+        'data' => 'json'
     ];
 
     public static function findIdBySerialNumber(string $serialNumber): ?int
