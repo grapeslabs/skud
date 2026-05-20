@@ -31,8 +31,9 @@ class PinvideoSkudServiceProvider extends ServiceProvider
             __DIR__.'/../database/migrations' => database_path('migrations'),
         ], 'pinvideo-skud-migrations');
 
-        // Загрузка маршрутов (опционально)
-        // $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
+        if (!$this->app->routesAreCached()) {
+            $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
+        }
 
     }
 }

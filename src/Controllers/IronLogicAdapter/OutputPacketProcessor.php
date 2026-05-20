@@ -2,6 +2,8 @@
 
 namespace GrapesLabs\PinvideoSkud\Controllers\IronLogicAdapter;
 
+use GrapesLabs\PinvideoSkud\Enums\IronLogic\Direction;
+use GrapesLabs\PinvideoSkud\Enums\IronLogic\Mode;
 use GrapesLabs\PinvideoSkud\Models\SkudCommand;
 use GrapesLabs\PinvideoSkud\Models\SkudController;
 use GrapesLabs\PinvideoSkud\Models\SkudEvent;
@@ -116,17 +118,17 @@ class OutputPacketProcessor
 
     /**
      * @param $term_id - id контроллера
-     * @param $direction - 0 - вход, 1 – выход.
+     * @param Direction $direction - Direction::ENTRY - вход, Direction::EXIT – выход.
      * @return array
      */
-    public static function open_door(string $term_id, $direction = 1): array
+    public static function open_door(string $term_id, Direction $direction = Direction::EXIT): array
     {
         $skudCmd = self::getCommandModel($term_id);
         $id = $skudCmd->id;
         $data = [
             "id" => $id,
             "operation" => "open_door",
-            "direction" => $direction,
+            "direction" => $direction->value,
         ];
         $skudCmd->message = json_encode($data);
         $skudCmd->save();
@@ -136,17 +138,17 @@ class OutputPacketProcessor
     /**
      * Устанавливает режим работы контроллера (Норма, Свободный проход, Блокировка,Ожидание Свободного прохода).
      * @param $term_id - серийный номер контроллера сообщения
-     * @param $mode - 0 - норма, 1 - блок, 2 - свободный проход, 3 - ожидание свободного прохода.
+     * @param Mode $mode - Mode::NORMAL, Mode::BLOCK, Mode::FREE_PASSAGE, Mode::WAITING
      * @return array
      */
-    public static function set_mode(string $term_id, $mode = 0): array
+    public static function set_mode(string $term_id, Mode $mode = Mode::NORMAL): array
     {
         $skudCmd = self::getCommandModel($term_id);
         $id = $skudCmd->id;
         $data = [
             "id" => $id,
             "operation" => "set_mode",
-            "direction" => $mode,
+            "direction" => $mode->value,
         ];
         $skudCmd->message = json_encode($data);
         $skudCmd->save();
@@ -173,7 +175,7 @@ class OutputPacketProcessor
         $begin = "00:00",
         $end = "23:59",
         $days = "11111111",
-        $mode = 0,
+        Mode $mode = Mode::NORMAL,
     ) {
         $skudCmd = self::getCommandModel($term_id);
         $id = $skudCmd->id;
@@ -185,7 +187,7 @@ class OutputPacketProcessor
             "begin" => $begin,
             "end" => $end,
             "days" => $days,
-            "mode" => $mode,
+            "mode" => $mode->value,
         ];
         $skudCmd->message = json_encode($data);
         $skudCmd->save();

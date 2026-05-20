@@ -5,6 +5,8 @@ namespace GrapesLabs\PinvideoSkud\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Log;
+use GrapesLabs\PinvideoSkud\Models\SkudEvent;
 
 class SkudController extends Model
 {
@@ -36,5 +38,19 @@ class SkudController extends Model
     public static function getSerialById(int $id): ?string
     {
         return static::where('id', $id)->value('serial_number');
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(SkudEvent::class, 'controller_id');
+    }
+
+    public function checkAccess(string $card): bool
+    {
+        Log::info('SkudController::checkAccess', [
+            'controller_id' => $this->id,
+            'card' => $card,
+        ]);
+        return true;
     }
 }

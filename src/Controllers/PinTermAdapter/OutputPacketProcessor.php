@@ -3,6 +3,7 @@
 namespace GrapesLabs\PinvideoSkud\Controllers\PinTermAdapter;
 
 use GrapesLabs\PinvideoSkud\Controllers\IronLogicAdapter\EventDecoder;
+use GrapesLabs\PinvideoSkud\Enums\PinTerm\Mode;
 use GrapesLabs\PinvideoSkud\Models\SkudCommand;
 use GrapesLabs\PinvideoSkud\Models\SkudController;
 use GrapesLabs\PinvideoSkud\Models\SkudEvent;
@@ -87,17 +88,17 @@ class OutputPacketProcessor
     /**
      * Устанавливает режим работы терминала (Норма, Свободный проход, Блокировка,Ожидание Свободного прохода).
      * @param $term_id - id терминала в SkudController
-     * @param $mode - 0 - норма, 1 - блок, 2 - свободный проход, 3 - ожидание свободного прохода.
+     * @param Mode $mode - Mode::NORMAL, Mode::BLOCK, Mode::FREE_PASSAGE, Mode::WAITING
      * @return array
      */
-    public static function set_mode(string $term_id, $mode = 0): array
+    public static function set_mode(string $term_id, Mode $mode = Mode::NORMAL): array
     {
         $skudCmd = self::getCommandModel($term_id);
         $id = $skudCmd->id;
         $data = [
             "id" => $id,
             "operation" => "set_mode",
-            "mode" => $mode,
+            "mode" => $mode->value,
         ];
         $skudCmd->message = json_encode($data);
         $skudCmd->save();

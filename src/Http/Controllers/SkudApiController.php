@@ -3,12 +3,10 @@
 namespace GrapesLabs\PinvideoSkud\Http\Controllers;
 
 use GrapesLabs\PinvideoSkud\Controllers\IronLogicAdapter\InputPacketProcessor;
+use GrapesLabs\PinvideoSkud\Controllers\IronLogicAdapter\OutputPacketProcessor as IronLogicOutputPacketProcessor;
 use GrapesLabs\PinvideoSkud\Controllers\PinTermAdapter\InputPacketProcessor as PinTermInputPacketProcessor;
 use GrapesLabs\PinvideoSkud\Controllers\PinGateController\PingateInputPacketProcessor;
 use GrapesLabs\PinvideoSkud\Controllers\PinGateController\PingateOutputPacketProcessor;
-use GrapesLabs\PinvideoSkud\Keys\FaceIdKey;
-use GrapesLabs\PinvideoSkud\Keys\RfidKey;
-use GrapesLabs\PinvideoSkud\Keys\CarPlateKey;
 use GrapesLabs\PinvideoSkud\Models\SkudController;
 use GrapesLabs\PinvideoSkud\Services\SkudService;
 use Illuminate\Http\JsonResponse;
@@ -38,7 +36,7 @@ class SkudApiController
         );
 
         $response = $this->processControllerMessageByType($controller, $data);
-
+        $response['controller_id'] = $controller->id;
         return response()->json($response);
     }
 
@@ -257,8 +255,99 @@ class SkudApiController
         }
     }
 
-    // Дополнительные методы для обработки специфичных типов ключей
-    // (эти методы нужно реализовать в соответствующих классах)
+    private function writeKeyFormData(Request $request): JsonResponse
+    {
+        $request->validate([
+            'controller_id' => 'required|exists:grapeslabs_skud_controllers,id',
+        ]);
+
+        $controller = SkudController::find($request->controller_id);
+        $data = $request->all();
+
+        \Log::info('Writing key to controller (FormData)', [
+            'controller_id' => $controller->id,
+            'controller_type' => $controller->type,
+            'data' => $data,
+        ]);
+
+        $result = $this->processKeyWriteByControllerType($controller, $data);
+
+        return response()->json([
+            'success' => !empty($result),
+            'result' => $result,
+        ]);
+    }
+
+    private function processIronLogicAccessCards(SkudController $controller, array $cards): array
+    {
+        $results = [];
+        foreach ($cards as $card) {
+            $results[] = IronLogicOutputPacketProcessor::add_card(
+                $controller->id,
+                $card['card'],
+                $card['flags'] ?? 0,
+                $card['tz'] ?? 255,
+            );
+        }
+        return $results;
+    }
+
+    private function processIronLogicKeys(SkudController $controller, array $keys): array
+    {
+        $results = [];
+        foreach ($keys as $key) {
+            $card = is_array($key) ? $key['card'] : $key;
+            $flags = is_array($key) ? ($key['flags'] ?? 0) : 0;
+            $tz = is_array($key) ? ($key['tz'] ?? 255) : 255;
+            $results[] = IronLogicOutputPacketProcessor::add_card($controller->id, $card, $flags, $tz);
+        }
+        return $results;
+    }
+
+    private function processIronLogicAccessCardsClear(SkudController $controller, array $cards): array
+    {
+        $results = [];
+        foreach ($cards as $card) {
+            $cardNumber = is_array($card) ? $card['card'] : $card;
+            $results[] = IronLogicOutputPacketProcessor::del_card($controller->id, $cardNumber);
+        }
+        return $results;
+    }
+
+    private function processIronLogicKeysClear(SkudController $controller, array $keys): array
+    {
+        $results = [];
+        foreach ($keys as $key) {
+            $cardNumber = is_array($key) ? $key['card'] : $key;
+            $results[] = IronLogicOutputPacketProcessor::del_card($controller->id, $cardNumber);
+        }
+        return $results;
+    }
+
+    public function getControllers(Request $request): JsonResponse
+    {
+        $query = SkudController::query();
+
+        if ($sn = $request->query('sn')) {
+            $query->where('serial_number', $sn);
+        }
+
+        return response()->json($query->get(['id', 'serial_number', 'type', 'ip']));
+    }
+
+    public function getControllerEvents(Request $request, string $controllerId): JsonResponse
+    {
+        $controller = SkudController::find($controllerId);
+
+        if (!$controller) {
+            return response()->json(['error' => 'Controller not found'], 404);
+        }
+
+        $filters = $request->only(['type', 'start_date', 'end_date']);
+        $events = $this->skudService->getControllerEvents($controller, $filters);
+
+        return response()->json($events);
+    }
 
     private function processPintermRfidWrite(SkudController $controller, array $rfidCards): array
     {

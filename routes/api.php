@@ -11,6 +11,6 @@ Route::prefix('api/skud')->group(function () {
     Route::post('/keys/write', [SkudApiController::class, 'writeKey']);
     Route::post('/keys/clear', [SkudApiController::class, 'clearKey']);
 
-    // Получение событий
+    Route::get('/controllers', [SkudApiController::class, 'getControllers']);
     Route::get('/controllers/{controllerId}/events', [SkudApiController::class, 'getControllerEvents']);
 });

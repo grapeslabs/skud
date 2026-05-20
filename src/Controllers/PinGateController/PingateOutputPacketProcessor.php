@@ -2,10 +2,12 @@
 
 namespace GrapesLabs\PinvideoSkud\Controllers\PinGateController;
 
+use Carbon\Carbon;
+use GrapesLabs\PinvideoSkud\Enums\PinGate\Event;
+use GrapesLabs\PinvideoSkud\Enums\PinGate\Mode;
 use GrapesLabs\PinvideoSkud\Models\SkudCommand;
 use GrapesLabs\PinvideoSkud\Models\SkudController;
 use GrapesLabs\PinvideoSkud\Models\SkudEvent;
-use Carbon\Carbon;
 
 class PingateOutputPacketProcessor
 {
@@ -83,19 +85,23 @@ class PingateOutputPacketProcessor
     }
 
     /**
-     * Устанавливает режим работы терминала (Норма, Свободный проход, Блокировка).
+     * Устанавливает режим работы въезда/выезда (Контроль, Запрещён, Разрешён, Открыт).
      * @param string $term_id - id терминала в SkudController
-     * @param int $mode - 0 - норма, 1 - блок, 2 - свободный проход
+     * @param Mode $entry_mode - 0 - Контроль, 1 - Запрещён, 2 - Разрешён, 3 - Открыт
+     * @param Mode $exit_mode - 0 - Контроль, 1 - Запрещён, 2 - Разрешён, 3 - Открыт
      * @return array
      */
-    public static function set_mode(string $term_id, $mode = 0): array
+    public static function set_mode(string $term_id, Mode $entry_mode = Mode::CONTROL, Mode $exit_mode = Mode::CONTROL): array
     {
         $skudCmd = self::getCommandModel($term_id);
         $id = $skudCmd->id;
         $data = [
             "id" => $id,
             "operation" => "set_mode",
-            "mode" => $mode,
+            "modes" => [
+                'entry_mode' => $entry_mode->value,
+                'exit_mode' => $exit_mode->value
+            ],
         ];
         $skudCmd->message = json_encode($data);
         $skudCmd->save();
@@ -264,20 +270,8 @@ class PingateOutputPacketProcessor
      */
     public static function getEventType(int $eventCode): string
     {
-        $eventMap = [
-            1 => 'Доступ разрешен',
-            2 => 'Доступ запрещен',
-            4 => 'Въезд автомобиля',
-            8 => 'Выезд автомобиля',
-            10 => 'Свободный проезд', // в случае нештатной ситуации (пожар, чп и т.д)
-            32 => 'Системная ошибка',
-        ];
-
-        if (!isset($eventMap[$eventCode])) {
-            return 'Неизвестное событие (код: ' . $eventCode . ')';
-        }
-
-        return $eventMap[$eventCode] ?? 'unknown_event_' . $eventCode;
+        $event = Event::tryFrom($eventCode);
+        return $event ? $event->label() : "Неизвестное событие (код: $eventCode)";
     }
 
     /**
